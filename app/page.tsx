@@ -98,7 +98,7 @@ export default function Home() {
     setWalletBusy(true);
     try {
       const r = await fetch("/api/wallet/" + encodeURIComponent(a.trim()), { cache: "no-store" });
-      setWallet(await r.json());
+      setWallet(await r.json().catch(() => ({ error: "The wallet read took too long. Try another address." } as WalletResp)));
     } finally {
       setWalletBusy(false);
     }

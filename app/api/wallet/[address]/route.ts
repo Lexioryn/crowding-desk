@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { runScan, fmtUsd } from "@/lib/agent";
 import { solanaMintMap } from "@/lib/coingecko";
-import { isSolanaAddress, NATIVE_SOL_MINT, walletHoldings } from "@/lib/solana";
+import { isSolanaAddress, NATIVE_SOL_MINT, walletHoldings, WalletReadError } from "@/lib/solana";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,6 +43,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ address: strin
       { headers },
     );
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 502, headers });
+    if (e instanceof WalletReadError) return NextResponse.json({ error: e.message }, { status: 422, headers });
+    return NextResponse.json({ error: "Could not build the crowding read right now. Try again in a moment." }, { status: 502, headers });
   }
 }

@@ -2,7 +2,9 @@
 
 An agent that pulls **funding rates and open interest from Solana perps venues** via the CoinGecko API, compares them with CoinGecko spot and an onchain Pyth oracle read, and tells you in plain English when a trade is getting **crowded** or **stretched**.
 
-> Live app: _LIVE_URL_PLACEHOLDER_
+> Live app: https://crowding-desk.netlify.app
+> Repo: https://github.com/Lexioryn/crowding-desk
+> Demo video: (coming soon)
 > Built for the CoinGecko API × Superteam "Long Tail" hackathon — AI Agents track. Built from scratch during the hackathon (December 2026).
 > Not financial advice. "Crowded" describes positioning, never a trade call.
 

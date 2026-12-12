@@ -5,13 +5,13 @@ export const rpcUrl = () => process.env.SOLANA_RPC_URL || DEFAULT_SOLANA_RPC;
 export const NATIVE_SOL_MINT = "So11111111111111111111111111111111111111112";
 const TOKEN_PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
 
-async function rpc<T>(method: string, params: unknown[]): Promise<T> {
+async function rpc<T>(method: string, params: unknown[], timeoutMs = 12000): Promise<T> {
   const res = await fetch(rpcUrl(), {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     cache: "no-store",
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`Solana RPC ${method} HTTP ${res.status}`);
   const j = (await res.json()) as { result?: T; error?: { message: string } };
@@ -60,19 +60,23 @@ export async function readPythPrices(coinIds: string[]): Promise<{ slot: number;
 const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 export const isSolanaAddress = (s: string) => BASE58.test(s);
 
+export class WalletReadError extends Error {}
+const WALLET_RPC_MS = 8000;
+const TOO_LARGE = "This wallet is too large to read on the free Solana RPC. Try another address.";
+
 export interface WalletHolding { mint: string; uiAmount: number }
 
 /** Read-only: native SOL balance plus SPL / Token-2022 balances for a wallet. */
 export async function walletHoldings(owner: string): Promise<{ slot: number; sol: number; tokens: WalletHolding[] }> {
-  const [bal, ...tokenRes] = await Promise.all([
-    rpc<{ context: { slot: number }; value: number }>("getBalance", [owner, { commitment: "confirmed" }]),
-    ...TOKEN_PROGRAMS.map((programId) =>
-      rpc<{ value: { account: { data: { parsed: { info: { mint: string; tokenAmount: { uiAmount: number | null } } } } } }[] }>(
-        "getTokenAccountsByOwner",
-        [owner, { programId }, { encoding: "jsonParsed", commitment: "confirmed" }],
-      ),
-    ),
-  ]);
+  let res;
+  try {
+    res = await walletRpcCalls(owner);
+  } catch (e) {
+    const m = (e as Error).message || "";
+    if (/timed? ?out|abort|429|too many|HTTP 5\d\d|exceeded|limit|large|scan aborted/i.test(m)) throw new WalletReadError(TOO_LARGE);
+    throw new WalletReadError("Could not read this wallet from Solana right now. Try again in a moment.");
+  }
+  const [bal, ...tokenRes] = res;
   const agg = new Map<string, number>();
   for (const tr of tokenRes)
     for (const a of tr.value) {
@@ -81,4 +85,17 @@ export async function walletHoldings(owner: string): Promise<{ slot: number; sol
       if (amt > 0) agg.set(info.mint, (agg.get(info.mint) ?? 0) + amt);
     }
   return { slot: bal.context.slot, sol: bal.value / 1e9, tokens: [...agg].map(([mint, uiAmount]) => ({ mint, uiAmount })) };
+}
+
+function walletRpcCalls(owner: string) {
+  return Promise.all([
+    rpc<{ context: { slot: number }; value: number }>("getBalance", [owner, { commitment: "confirmed" }], WALLET_RPC_MS),
+    ...TOKEN_PROGRAMS.map((programId) =>
+      rpc<{ value: { account: { data: { parsed: { info: { mint: string; tokenAmount: { uiAmount: number | null } } } } } }[] }>(
+        "getTokenAccountsByOwner",
+        [owner, { programId }, { encoding: "jsonParsed", commitment: "confirmed" }],
+        WALLET_RPC_MS,
+      ),
+    ),
+  ]);
 }
