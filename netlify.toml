@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+# Set COINGECKO_API_KEY (and optionally SOLANA_RPC_URL) in Netlify > Site configuration > Environment variables.
