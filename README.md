@@ -4,7 +4,7 @@ An agent that pulls **funding rates and open interest from Solana perps venues**
 
 > Live app: https://crowding-desk.netlify.app
 > Repo: https://github.com/Lexioryn/crowding-desk
-> Demo video: (coming soon)
+> Demo video: https://x.com/Lexioryn/status/2132391940796592604
 > Built for the CoinGecko API × Superteam "Long Tail" hackathon — AI Agents track. Built from scratch during the hackathon (December 2026).
 > Not financial advice. "Crowded" describes positioning, never a trade call.
 
